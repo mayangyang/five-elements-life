@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="人生五要素">
+    <meta name="theme-color" content="#111111">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <title>人生五要素 · 根基评估系统</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js">
+    </script>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --card: #ffffff;
+            --ink: #111111;
+            --ink-soft: #3f3f3f;
+            --text-sub: #5f5f5f;
+            --text-faint: #757575;
+            --line: #111111;
+            --hairline: #e4e4e4;
+            --field-line: #c9c9c9;
+            --accent: #e30613;
+            --accent-strong: #c6000e;
+            --ok: #1e7a3c;
+            --warn: #9a6b00;
+            --mid: #b24a00;
+            --bad: #c6000e;
+            --muted: #8f8f8f;
+            --font: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: var(--font);
+            font-size: 14px;
+            line-height: 1.55;
+            color: var(--ink);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        ::selection {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        button {
+            font-family: inherit;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 680px;
+            padding: 28px 20px calc(72px + env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* iOS：防止聚焦输入框时页面自动放大（字号需 >=16px） */
+        @supports (-webkit-touch-callout: none) {
+            .form-group input,
+            .form-group select {
+                font-size: 16px;
+            }
+        }
+
+        /* 刊头 */
+        .masthead {
+            border-bottom: 3px solid var(--ink);
+            padding-bottom: 16px;
+        }
+        .overline {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--accent-strong);
+        }
+        .overline::before {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            flex: none;
+        }
+        .masthead h1 {
+            margin-top: 10px;
+            font-size: clamp(26px, 6vw, 34px);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+        }
+        .masthead .subtitle {
+            margin-top: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-sub);
+            letter-spacing: 0.05em;
+        }
+
+        /* 日期导航 */
+        .date-nav {
+            display: grid;
+            grid-template-columns: 48px 1fr 48px;
+            border: 1px solid var(--line);
+            background: var(--card);
+        }
+        .date-nav button {
+            min-height: 46px;
+            border: none;
+            background: transparent;
+            color: var(--ink);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .date-nav button:hover {
+            background: var(--ink);
+            color: #fff;
+        }
+        .date-nav .nav-btn {
+            border-right: 1px solid var(--line);
+        }
+        .date-nav .nav-next {
+            border-left: 1px solid var(--line);
+        }
+        .date-nav .icon {
+            width: 18px;
+            height: 18px;
+        }
+        .date-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+        }
+        /* 五大要素主标签 */
+        .main-tabs {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            border: 1px solid var(--line);
+            background: #fff;
+        }
+        .main-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 64px;
+            padding: 8px 2px;
+            background: #fff;
+            color: var(--ink);
+            border: none;
+            border-right: 1px solid var(--line);
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 600;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .main-tab:last-child {
+            border-right: none;
+        }
+        .main-tab:hover {
+            background: #f3f3f3;
+        }
+        .main-tab.active {
+            background: var(--ink);
+            color: #fff;
+        }
+        .main-tab .icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* 健康子标签 */
+        .sub-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .sub-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 42px;
+            padding: 8px 14px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 600;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .sub-tab:hover {
+            background: #f3f3f3;
+        }
+        .sub-tab.active {
+            background: var(--ink);
+            color: #fff;
+        }
+        .sub-tab .icon {
+            width: 15px;
+            height: 15px;
+        }
+
+        /* 面板 */
+        .panels {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        @media (min-width: 980px) {
+            .app {
+                max-width: 960px;
+            }
+            .panels {
+                display: grid;
+                grid-template-columns: 1.08fr 0.92fr;
+                align-items: start;
+            }
+        }
+
+        .score-card {
+            background: var(--card);
+            border: 1px solid var(--line);
+        }
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 50px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--line);
+        }
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .card-title::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            flex: none;
+        }
+        .card-body {
+            padding: 16px;
+        }
+
+        /* 评分徽标 */
+        .score-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border: 1px solid currentColor;
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .badge-green {
+            color: var(--ok);
+        }
+        .badge-yellow {
+            color: var(--warn);
+        }
+        .badge-orange {
+            color: var(--mid);
+        }
+        .badge-red {
+            color: var(--bad);
+        }
+
+        /* 表单 */
+        .form-group {
+            display: grid;
+            grid-template-columns: 108px 1fr;
+            gap: 12px;
+            align-items: center;
+            padding: 8px 0;
+        }
+        .form-group label {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ink-soft);
+            letter-spacing: 0.02em;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 10px;
+            border: 1px solid var(--field-line);
+            border-radius: 0;
+            background: #fff;
+            font-family: inherit;
+            font-size: 13.5px;
+            color: var(--ink);
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        .form-group input {
+            font-variant-numeric: tabular-nums;
+        }
+        .form-group select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 32px;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--ink);
+            box-shadow: 0 0 0 1px var(--ink);
+        }
+        .form-section {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 12px 0 2px;
+            padding-top: 12px;
+            border-top: 1px solid var(--hairline);
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+        .form-section:first-of-type {
+            margin-top: 0;
+            border-top: none;
+        }
+        .form-section::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--ink);
+            flex: none;
+        }
+
+        /* 保存按钮 */
+        .btn-save {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            padding: 0 28px;
+            margin-top: 14px;
+            border: 1px solid var(--ink);
+            background: var(--ink);
+            color: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+        .btn-save:hover {
+            background: var(--accent-strong);
+            border-color: var(--accent-strong);
+        }
+        .btn-save:active {
+            transform: translateY(1px);
+        }
+
+        .detail-text {
+            margin-top: 12px;
+            font-size: 12px;
+            color: var(--text-faint);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 雷达图 */
+        .radar-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 360px;
+            height: 300px;
+            margin: 6px auto 0;
+        }
+        .radar-wrap canvas {
+            width: 100%;
+            height: 100%;
+        }
+        .week-summary {
+            display: flex;
+            justify-content: center;
+            gap: 6px 16px;
+            flex-wrap: wrap;
+            padding: 14px 0 4px;
+        }
+        .week-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        .week-dot .swatch {
+            width: 9px;
+            height: 9px;
+            background: var(--ink);
+            display: inline-block;
+        }
+
+        .footer-hint {
+            text-align: center;
+            font-size: 11.5px;
+            color: var(--text-faint);
+            margin-top: 8px;
+        }
+
+        .app-foot {
+            margin-top: 4px;
+            padding-top: 16px;
+            border-top: 1px solid var(--hairline);
+            text-align: center;
+            font-size: 11.5px;
+            color: var(--text-faint);
+            letter-spacing: 0.04em;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 30px;
+            transform: translate(-50%, 8px);
+            background: var(--ink);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            padding: 11px 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 50;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+                animation: none !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .app {
+                padding: 20px 14px calc(56px + env(safe-area-inset-bottom));
+                gap: 16px;
+            }
+            .form-group {
+                grid-template-columns: 92px 1fr;
+                gap: 8px;
+            }
+            .main-tab {
+                font-size: 11.5px;
+                min-height: 58px;
+            }
+            .main-tab .icon {
+                width: 18px;
+                height: 18px;
+            }
+            .date-nav {
+                grid-template-columns: 44px 1fr 44px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+            <defs>
+                <symbol id="i-health" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.51 4.04 3 5.5l7 7Z"/>
+                    <path d="M3.6 12.5h3.3l1.7-2.5 2.4 4 2-3.5h3.8"/>
+                </symbol>
+                <symbol id="i-family" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </symbol>
+                <symbol id="i-friends" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="m9 11 2 2 4-4"/>
+                </symbol>
+                <symbol id="i-study" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                </symbol>
+                <symbol id="i-finance" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 7 13.5 15.5 8.5 10.5 2 17"/>
+                    <path d="M16 7h6v6"/>
+                </symbol>
+                <symbol id="i-sleep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                </symbol>
+                <symbol id="i-diet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/>
+                    <path d="M10 2c1 .5 2 2 2 5"/>
+                </symbol>
+                <symbol id="i-exercise" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+                </symbol>
+                <symbol id="i-mood" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                    <path d="M9 9h.01"/>
+                    <path d="M15 9h.01"/>
+                </symbol>
+                <symbol id="i-bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="m4.9 4.9 14.2 14.2"/>
+                </symbol>
+                <symbol id="i-prev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m15 18-6-6 6-6"/>
+                </symbol>
+                <symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m9 18 6-6-6-6"/>
+                </symbol>
+            </defs>
+        </svg>
+
+        <header class="masthead">
+            <div class="overline">Five Elements · Life Tracker</div>
+            <h1>人生五要素</h1>
+            <p class="subtitle">健康 · 家人 · 朋友 · 自学 · 经济</p>
+        </header>
+
+        <!-- 日期导航 -->
+        <nav class="date-nav" aria-label="日期选择">
+            <button type="button" class="nav-btn" onclick="changeDate(-1)" aria-label="前一天" title="前一天">
+                <svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg>
+            </button>
+            <span class="date-label" id="dateLabel"></span>
+            <button type="button" class="nav-next" onclick="changeDate(1)" aria-label="后一天" title="后一天">
+                <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+            </button>
+        </nav>
+
+        <!-- 五大要素主标签 -->
+        <div class="main-tabs" id="mainTabs" aria-label="五大要素">
+            <button type="button" class="main-tab active" data-tab="health"><svg class="icon" aria-hidden="true"><use href="#i-health"/></svg><span>健康</span></button>
+            <button type="button" class="main-tab" data-tab="family"><svg class="icon" aria-hidden="true"><use href="#i-family"/></svg><span>家人</span></button>
+            <button type="button" class="main-tab" data-tab="friends"><svg class="icon" aria-hidden="true"><use href="#i-friends"/></svg><span>朋友</span></button>
+            <button type="button" class="main-tab" data-tab="study"><svg class="icon" aria-hidden="true"><use href="#i-study"/></svg><span>自学</span></button>
+            <button type="button" class="main-tab" data-tab="finance"><svg class="icon" aria-hidden="true"><use href="#i-finance"/></svg><span>经济</span></button>
+        </div>
+
+        <!-- 健康子标签（仅在健康主标签时显示） -->
+        <div class="sub-tabs" id="healthSubTabs" style="display:flex;" aria-label="健康维度">
+            <button type="button" class="sub-tab active" data-sub="sleep"><svg class="icon" aria-hidden="true"><use href="#i-sleep"/></svg>睡眠</button>
+            <button type="button" class="sub-tab" data-sub="diet"><svg class="icon" aria-hidden="true"><use href="#i-diet"/></svg>饮食</button>
+            <button type="button" class="sub-tab" data-sub="exercise"><svg class="icon" aria-hidden="true"><use href="#i-exercise"/></svg>运动</button>
+            <button type="button" class="sub-tab" data-sub="mood"><svg class="icon" aria-hidden="true"><use href="#i-mood"/></svg>情绪</button>
+            <button type="button" class="sub-tab" data-sub="badHabit"><svg class="icon" aria-hidden="true"><use href="#i-bad"/></svg>坏习惯</button>
+        </div>
+
+        <div class="panels">
+            <!-- 动态内容区 -->
+            <section class="score-card" id="contentCard" aria-label="记录与评分">
+                <div class="card-head">
+                    <div class="card-title" id="contentTitle">请选择要素</div>
+                </div>
+                <div class="card-body">
+                    <div id="contentForm"></div>
+                    <div id="contentDetail" class="detail-text"></div>
+                </div>
+            </section>
+
+            <!-- 总览雷达图 -->
+            <section class="score-card" id="radarCard" aria-label="综合评分雷达图">
+                <div class="card-head">
+                    <div class="card-title">五大要素综合评分</div>
+                </div>
+                <div class="card-body">
+                    <div class="radar-wrap"><canvas id="radarChart" aria-label="五大要素综合评分雷达图"></canvas></div>
+                    <div class="week-summary" id="radarDots"></div>
+                    <div class="footer-hint" id="radarHint">健康/家人/朋友/自学为周均分，经济为月均分</div>
+                </div>
+            </section>
+        </div>
+
+        <footer class="app-foot">数据仅保存在本机浏览器（localStorage）</footer>
+    </div>
+
+    <script>
+        (function() {
+            // ============ 存储 ============
+            const STORAGE_KEY = 'life_five_elements_v1';
+
+            function loadAll() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { return {}; }
+            }
+
+            function saveAll(data) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+            function getDayData(dateStr) {
+                const all = loadAll();
+                return all[dateStr] || {};
+            }
+
+            function setDayData(dateStr, section, subData) {
+                const all = loadAll();
+                if (!all[dateStr]) all[dateStr] = {};
+                all[dateStr][section] = subData;
+                saveAll(all);
+            }
+
+            // ============ 日期工具 ============
+            function todayStr() {
+                const d = new Date();
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate())
+                    .padStart(2, '0');
+            }
+
+            function formatDateCN(dateStr) {
+                const d = new Date(dateStr + 'T00:00:00');
+                const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+                return dateStr + ' ' + weekDays[d.getDay()];
+            }
+
+            function getMonday(dateStr) {
+                const d = new Date(dateStr + 'T00:00:00');
+                const day = d.getDay();
+                const diff = day === 0 ? -6 : 1 - day;
+                d.setDate(d.getDate() + diff);
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(
+                    2, '0');
+            }
+
+            function getWeekDates(dateStr) {
+                const monday = getMonday(dateStr);
+                const dates = [];
+                const d = new Date(monday + 'T00:00:00');
+                for (let i = 0; i < 7; i++) {
+                    dates.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate())
+                        .padStart(2, '0'));
+                    d.setDate(d.getDate() + 1);
+                }
+                return dates;
+            }
+
+            function getMonthDates(dateStr) {
+                const d = new Date(dateStr + 'T00:00:00');
+                const year = d.getFullYear();
+                const month = d.getMonth();
+                const firstDay = new Date(year, month, 1);
+                const lastDay = new Date(year, month + 1, 0);
+                const dates = [];
+                for (let day = new Date(firstDay); day <= lastDay; day.setDate(day.getDate() + 1)) {
+                    dates.push(day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day
+                        .getDate()).padStart(2, '0'));
+                }
+                return dates;
+            }
+
+            // ============ 评分计算 ============
+            // -- 健康子维度 --
+            function calcSleepScore(data) {
+                if (!data) return null;
+                const s = data;
+                let base;
+                if (s.totalDuration < 4) base = 0;
+                else if (s.totalDuration < 5) base = 2;
+                else if (s.totalDuration < 6) base = 4;
+                else if (s.totalDuration < 7) base = 5;
+                else if (s.totalDuration <= 8) base = 7;
+                else if (s.totalDuration <= 9) base = 5;
+                else base = 3;
+                const deepBonus = s.deepDuration < 30 ? 0 : s.deepDuration < 60 ? 1 : s.deepDuration <= 90 ? 2 : 1;
+                const contBonus = s.awakeCount <= 1 ? 1 : 0;
+                return Math.max(0, Math.min(10, base + deepBonus + contBonus));
+            }
+
+            function calcDietScore(data) {
+                if (!data) return null;
+                const d = data;
+                const totalFV = (d.vegetables || 0) + (d.fruits || 0);
+                let fvScore = totalFV <= 1 ? 1 : totalFV === 2 ? 3 : totalFV === 3 ? 4 : totalFV === 4 ? 5 : 7;
+                const procPen = (d.processed || 0) === 0 ? 0 : d.processed === 1 ? -1 : d.processed === 2 ? -2 : -4;
+                const waterAdj = (d.water || 0) >= 8 ? 1 : (d.water || 0) >= 5 ? 0 : -1;
+                const breakfastAdj = d.breakfast ? 1 : -1;
+                return Math.max(0, Math.min(10, fvScore + procPen + waterAdj + breakfastAdj));
+            }
+
+            function calcExerciseScore(data) {
+                if (!data) return null;
+                const run = data.runMinutes || 0;
+                const walk = data.walkMinutes || 0;
+                const steps = data.steps || 0;
+                const total = run + walk;
+                let base;
+                if (total === 0) base = 0;
+                else if (total < 15) base = 2;
+                else if (total < 30) base = 4;
+                else if (total < 45) base = 6;
+                else if (total < 60) base = 8;
+                else base = 9;
+                let stepsAdj = steps >= 8000 ? 1 : steps >= 5000 ? 0 : -1;
+                return Math.max(0, Math.min(10, base + stepsAdj));
+            }
+
+            function calcMoodScore(data) {
+                if (!data) return null;
+                return data.moodScore;
+            }
+
+            function calcBadHabitScore(data) {
+                if (!data) return null;
+                return data.didIt ? 0 : 10;
+            }
+
+            function calcHealthSubScore(dayData, sub) {
+                if (!dayData || !dayData.health) return null;
+                const h = dayData.health;
+                switch (sub) {
+                    case 'sleep':
+                        return calcSleepScore(h.sleep);
+                    case 'diet':
+                        return calcDietScore(h.diet);
+                    case 'exercise':
+                        return calcExerciseScore(h.exercise);
+                    case 'mood':
+                        return calcMoodScore(h.mood);
+                    case 'badHabit':
+                        return calcBadHabitScore(h.badHabit);
+                    default:
+                        return null;
+                }
+            }
+
+            function calcHealthOverall(dayData) {
+                const subs = ['sleep', 'diet', 'exercise', 'mood', 'badHabit'];
+                const scores = subs.map(s => calcHealthSubScore(dayData, s)).filter(s => s !== null);
+                if (scores.length === 0) return null;
+                return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 10) / 10;
+            }
+
+            // -- 家人评分 --
+            function calcFamilyScore(data) {
+                if (!data) return null;
+                const d = data;
+                const freqMap = { 0: 0, 1: 1, 2: 2, 3: 3 };
+                const freqScore = freqMap[d.interactions] !== undefined ? freqMap[d.interactions] : 0;
+                const feelingScore = d.feeling !== undefined ? d.feeling : 0;
+                const conflictAdj = d.conflict ? 0 : 1;
+                const pressureAdj = d.pressure ? -1 : 1;
+                const supportMap = { 'yes': 2, 'maybe': 0, 'no': -1 };
+                const supportScore = supportMap[d.support] !== undefined ? supportMap[d.support] : 0;
+                return Math.max(0, Math.min(10, freqScore + feelingScore + conflictAdj + pressureAdj + supportScore));
+            }
+
+            // -- 朋友评分 --
+            function calcFriendsScore(data) {
+                if (!data) return null;
+                const d = data;
+                const depthMap = { 0: 1, 1: 3, 2: 4, 3: 5 };
+                const depthScore = depthMap[d.deepChats] !== undefined ? depthMap[d.deepChats] : 1;
+                const activeMap = { 0: -1, 1: 0, 2: 1, 3: 2 };
+                const activeScore = activeMap[d.activeContacts] !== undefined ? activeMap[d.activeContacts] : 0;
+                const chargeScore = d.charge !== undefined ? d.charge : 0;
+                const helpScore = d.hasHelper ? 2 : 0;
+                return Math.max(0, Math.min(10, depthScore + activeScore + chargeScore + helpScore));
+            }
+
+            // -- 自学评分 --
+            function calcStudyScore(data) {
+                if (!data) return null;
+                const d = data;
+                // 工作学习分
+                const workTimeMap = { 0: 0, 1: 1, 2: 2, 3: 4, 4: 6 };
+                const workTime = workTimeMap[d.workHours] !== undefined ? workTimeMap[d.workHours] : 0;
+                const workOutput = d.workOutput ? 2 : 0;
+                const workCognition = d.workCognition ? 2 : 0;
+                const workScore = Math.min(10, workTime + workOutput + workCognition);
+                // 兴趣学习分
+                const hobbyTimeMap = { 0: 0, 1: 1, 2: 3, 3: 5 };
+                const hobbyTime = hobbyTimeMap[d.hobbyTime] !== undefined ? hobbyTimeMap[d.hobbyTime] : 0;
+                const hobbyFlow = d.hobbyFlow ? 2 : 0;
+                const hobbyNew = d.hobbyNew ? 2 : 0;
+                const hobbyScore = Math.min(10, hobbyTime + hobbyFlow + hobbyNew);
+                // 马理论学习分
+                const theoryProgressMap = { 0: 0, 1: 1, 2: 2, 3: 3 };
+                const theoryProgress = theoryProgressMap[d.theoryProgress] !== undefined ? theoryProgressMap[d.theoryProgress] :
+                    0;
+                const theoryNotes = d.theoryNotes ? 2 : 0;
+                const theoryApply = d.theoryApply ? 2 : 0;
+                const theoryScore = Math.min(10, theoryProgress * 2 + theoryNotes + theoryApply);
+                const avg = (workScore + hobbyScore + theoryScore) / 3;
+                return Math.round(avg * 10) / 10;
+            }
+
+            // -- 经济评分 --
+            function calcFinanceScore(data) {
+                if (!data) return null;
+                const d = data;
+                const reserveMap = { 0: 0, 1: 0.5, 2: 1, 3: 1.5, 4: 2 };
+                const reserve = reserveMap[d.reserve] !== undefined ? reserveMap[d.reserve] : 0;
+                const stabilityMap = { 0: 0, 1: 0.5, 2: 1, 3: 1.5, 4: 2 };
+                const stability = stabilityMap[d.incomeStability] !== undefined ? stabilityMap[d.incomeStability] : 0;
+                const debtMap = { 0: 0, 1: 1, 2: 1.5, 3: 2 };
+                const debt = debtMap[d.debtPressure] !== undefined ? debtMap[d.debtPressure] : 0;
+                const savingsMap = { 0: 0, 1: 0.5, 2: 1, 3: 1.5, 4: 2 };
+                const savings = savingsMap[d.savingsRate] !== undefined ? savingsMap[d.savingsRate] : 0;
+                const controlMap = { 0: 0, 1: 0.5, 2: 1, 3: 1.5, 4: 2 };
+                const control = controlMap[d.control] !== undefined ? controlMap[d.control] : 0;
+                return Math.round(Math.min(10, reserve + stability + debt + savings + control) * 10) / 10;
+            }
+
+            // 获取某日期的五大要素评分
+            function getDayScores(dateStr) {
+                const dayData = getDayData(dateStr);
+                return {
+                    health: calcHealthOverall(dayData),
+                    family: calcFamilyScore(dayData.family),
+                    friends: calcFriendsScore(dayData.friends),
+                    study: calcStudyScore(dayData.study),
+                    finance: calcFinanceScore(dayData.finance),
+                };
+            }
+
+            // 获取一周内的平均评分（对有的要素可能没有每天数据，取非空平均）
+            function getPeriodAvgScores(dates) {
+                const dims = ['health', 'family', 'friends', 'study', 'finance'];
+                const sums = { health: 0, family: 0, friends: 0, study: 0, finance: 0 };
+                const counts = { health: 0, family: 0, friends: 0, study: 0, finance: 0 };
+                dates.forEach(d => {
+                    const scores = getDayScores(d);
+                    dims.forEach(dim => {
+                        if (scores[dim] !== null) {
+                            sums[dim] += scores[dim];
+                            counts[dim]++;
+                        }
+                    });
+                });
+                const avgs = {};
+                dims.forEach(dim => {
+                    avgs[dim] = counts[dim] > 0 ? Math.round(sums[dim] / counts[dim] * 10) / 10 : null;
+                });
+                return avgs;
+            }
+
+            function getScoreColor(score) {
+                if (score === null || score === undefined) return '#8f8f8f';
+                if (score >= 8) return '#1e7a3c';
+                if (score >= 6) return '#9a6b00';
+                if (score >= 4) return '#b24a00';
+                return '#c6000e';
+            }
+
+            function getBadgeClass(score) {
+                if (score === null) return 'badge-green';
+                if (score >= 8) return 'badge-green';
+                if (score >= 6) return 'badge-yellow';
+                if (score >= 4) return 'badge-orange';
+                return 'badge-red';
+            }
+
+            function getLabel(score) {
+                if (score === null) return '未记录';
+                if (score >= 8) return '优良';
+                if (score >= 6) return '一般';
+                if (score >= 4) return '警告';
+                return '严重';
+            }
+
+            // ============ 全局状态 ============
+            let currentDate = todayStr();
+            let mainTab = 'health';
+            let healthSubTab = 'sleep';
+            let radarChart = null;
+
+            // ============ 渲染 ============
+            function renderAll() {
+                document.getElementById('dateLabel').textContent = formatDateCN(currentDate);
+                renderMainTabs();
+                renderSubTabsVisibility();
+                renderContent();
+                renderRadar();
+            }
+
+            function showToast(msg) {
+                let t = document.getElementById('toast');
+                if (!t) {
+                    t = document.createElement('div');
+                    t.id = 'toast';
+                    t.className = 'toast';
+                    document.body.appendChild(t);
+                }
+                t.textContent = msg;
+                t.classList.add('show');
+                clearTimeout(t._timer);
+                t._timer = setTimeout(function() { t.classList.remove('show'); }, 1600);
+            }
+
+            function renderMainTabs() {
+                document.querySelectorAll('.main-tab').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.tab === mainTab);
+                });
+            }
+
+            function renderSubTabsVisibility() {
+                const subDiv = document.getElementById('healthSubTabs');
+                subDiv.style.display = mainTab === 'health' ? 'flex' : 'none';
+                if (mainTab === 'health') {
+                    document.querySelectorAll('.sub-tab').forEach(btn => {
+                        btn.classList.toggle('active', btn.dataset.sub === healthSubTab);
+                    });
+                }
+            }
+
+            function renderContent() {
+                const dayData = getDayData(currentDate);
+                const titleEl = document.getElementById('contentTitle');
+                const formEl = document.getElementById('contentForm');
+                const detailEl = document.getElementById('contentDetail');
+
+                let titleText = '';
+                let formHTML = '';
+                let score = null;
+                let detailText = '';
+
+                if (mainTab === 'health') {
+                    const subNames = { sleep: '睡眠', diet: '饮食', exercise: '运动', mood: '情绪', badHabit: '坏习惯' };
+                    titleText = `健康 · ${subNames[healthSubTab]}`;
+                    score = calcHealthSubScore(dayData, healthSubTab);
+                    const healthData = dayData.health || {};
+                    switch (healthSubTab) {
+                        case 'sleep':
+                            const sl = healthData.sleep || {};
+                            formHTML = `
+                                <div class="form-group"><label>总时长(h)</label><input type="number" id="inp_sleepDur" step="0.1" min="0" max="24" placeholder="如 7.5" value="${sl.totalDuration ?? ''}"></div>
+                                <div class="form-group"><label>深睡眠(min)</label><input type="number" id="inp_deepDur" step="1" min="0" max="300" placeholder="如 65" value="${sl.deepDuration ?? ''}"></div>
+                                <div class="form-group"><label>清醒次数</label><input type="number" id="inp_awake" step="1" min="0" max="20" placeholder="如 1" value="${sl.awakeCount ?? ''}"></div>
+                                <div class="form-group"><label>起床时间</label><input type="time" id="inp_wakeTime" value="${sl.wakeUpTime ?? ''}"></div>
+                            `;
+                            if (score !== null) detailText = `时长分+深睡加分+连续加分 = ${score}分`;
+                            break;
+                        case 'diet':
+                            const di = healthData.diet || {};
+                            formHTML = `
+                                <div class="form-group"><label>蔬菜(拳)</label><input type="number" id="inp_veg" step="1" min="0" max="30" placeholder="如 3" value="${di.vegetables ?? ''}"></div>
+                                <div class="form-group"><label>水果(拳)</label><input type="number" id="inp_fruit" step="1" min="0" max="20" placeholder="如 1" value="${di.fruits ?? ''}"></div>
+                                <div class="form-group"><label>深加工(次)</label><input type="number" id="inp_proc" step="1" min="0" max="20" placeholder="如 1" value="${di.processed ?? ''}"></div>
+                                <div class="form-group"><label>饮水(杯)</label><input type="number" id="inp_water" step="1" min="0" max="30" placeholder="如 7" value="${di.water ?? ''}"></div>
+                                <div class="form-group"><label>吃早饭</label><select id="inp_breakfast"><option value="yes" ${di.breakfast !== false ? 'selected' : ''}>吃了</option><option value="no" ${di.breakfast === false ? 'selected' : ''}>没吃</option></select></div>
+                            `;
+                            if (score !== null) detailText = `蔬果+加工+饮水+早饭 = ${score}分`;
+                            break;
+                        case 'exercise':
+                            const ex = healthData.exercise || {};
+                            formHTML = `
+                                <div class="form-group"><label>跑步(min)</label><input type="number" id="inp_run" step="1" min="0" max="300" placeholder="如 20" value="${ex.runMinutes ?? ''}"></div>
+                                <div class="form-group"><label>快走(min)</label><input type="number" id="inp_walk" step="1" min="0" max="300" placeholder="如 30" value="${ex.walkMinutes ?? ''}"></div>
+                                <div class="form-group"><label>步数</label><input type="number" id="inp_steps" step="1" min="0" max="100000" placeholder="如 9000" value="${ex.steps ?? ''}"></div>
+                            `;
+                            if (score !== null) detailText = `运动时长+步数调整 = ${score}分`;
+                            break;
+                        case 'mood':
+                            const moods = [
+                                { type: '愉快', score: 10 },
+                                { type: '平静', score: 8 },
+                                { type: '一般', score: 6 },
+                                { type: '低落', score: 3 },
+                                { type: '烦躁', score: 1 },
+                            ];
+                            const curMood = healthData.mood?.moodType || '平静';
+                            formHTML = `<div class="form-group"><label>今日心情</label><select id="inp_mood">`;
+                            moods.forEach(m => {
+                                formHTML +=
+                                    `<option value="${m.type}" data-score="${m.score}" ${curMood === m.type ? 'selected' : ''}>${m.type}（${m.score}分）</option>`;
+                            });
+                            formHTML += `</select></div>`;
+                            if (score !== null) detailText = `${healthData.mood?.moodType} → ${score}分`;
+                            break;
+                        case 'badHabit':
+                            const habitName = healthData.badHabit?.habitName || '熬夜刷手机';
+                            const didIt = healthData.badHabit?.didIt === true;
+                            formHTML = `
+                                <div class="form-group"><label>坏习惯名</label><input type="text" id="inp_habitName" value="${habitName}" placeholder="如：熬夜刷手机"></div>
+                                <div class="form-group"><label>今日是否做了</label><select id="inp_didIt"><option value="no" ${!didIt ? 'selected' : ''}>没做（+10分）</option><option value="yes" ${didIt ? 'selected' : ''}>做了（0分）</option></select></div>
+                            `;
+                            if (score !== null) detailText = didIt ? '做了 → 0分' : '没做 → 10分';
+                            break;
+                    }
+                    formHTML +=
+                        `<button class="btn-save" onclick="saveHealth('${healthSubTab}')">保存</button>`;
+                } else if (mainTab === 'family') {
+                    titleText = '家人';
+                    const fam = dayData.family || {};
+                    score = calcFamilyScore(fam);
+                    formHTML = `
+                        <div class="form-group"><label>有意义互动</label><select id="fam_interactions">
+                            <option value="0" ${fam.interactions===0?'selected':''}>0次</option>
+                            <option value="1" ${fam.interactions===1?'selected':''}>1次</option>
+                            <option value="2" ${fam.interactions===2?'selected':''}>2次</option>
+                            <option value="3" ${(fam.interactions===3||fam.interactions===undefined)?'selected':''}>≥3次</option>
+                        </select></div>
+                        <div class="form-group"><label>互动感受</label><select id="fam_feeling">
+                            <option value="2" ${fam.feeling===2?'selected':''}>温暖被理解</option>
+                            <option value="1" ${fam.feeling===1?'selected':''}>平静无波澜</option>
+                            <option value="0" ${fam.feeling===0?'selected':''}>有些摩擦</option>
+                            <option value="-1" ${fam.feeling===-1?'selected':''}>明显争吵心累</option>
+                            <option value="-2" ${fam.feeling===-2?'selected':''}>冷战回避</option>
+                        </select></div>
+                        <div class="form-group"><label>未化解矛盾</label><select id="fam_conflict">
+                            <option value="no" ${fam.conflict!==true?'selected':''}>无</option>
+                            <option value="yes" ${fam.conflict===true?'selected':''}>有</option>
+                        </select></div>
+                        <div class="form-group"><label>责任压力</label><select id="fam_pressure">
+                            <option value="no" ${fam.pressure!==true?'selected':''}>无</option>
+                            <option value="yes" ${fam.pressure===true?'selected':''}>有</option>
+                        </select></div>
+                        <div class="form-group"><label>能否托底</label><select id="fam_support">
+                            <option value="yes" ${fam.support==='yes'||fam.support===undefined?'selected':''}>能</option>
+                            <option value="maybe" ${fam.support==='maybe'?'selected':''}>不确定</option>
+                            <option value="no" ${fam.support==='no'?'selected':''}>不能</option>
+                        </select></div>
+                        <button class="btn-save" onclick="saveFamily()">保存</button>
+                    `;
+                    if (score !== null) detailText = `互动+感受+矛盾+压力+托底 = ${score}分`;
+                } else if (mainTab === 'friends') {
+                    titleText = '朋友';
+                    const frd = dayData.friends || {};
+                    score = calcFriendsScore(frd);
+                    formHTML = `
+                        <div class="form-group"><label>深度交流</label><select id="frd_deep">
+                            <option value="0" ${frd.deepChats===0?'selected':''}>0次</option>
+                            <option value="1" ${frd.deepChats===1?'selected':''}>1次</option>
+                            <option value="2" ${frd.deepChats===2?'selected':''}>2次</option>
+                            <option value="3" ${(frd.deepChats===3||frd.deepChats===undefined)?'selected':''}>≥3次</option>
+                        </select></div>
+                        <div class="form-group"><label>主动联系</label><select id="frd_active">
+                            <option value="0" ${frd.activeContacts===0?'selected':''}>0次</option>
+                            <option value="1" ${frd.activeContacts===1?'selected':''}>1次</option>
+                            <option value="2" ${frd.activeContacts===2?'selected':''}>2次</option>
+                            <option value="3" ${(frd.activeContacts===3||frd.activeContacts===undefined)?'selected':''}>≥3次</option>
+                        </select></div>
+                        <div class="form-group"><label>充电感</label><select id="frd_charge">
+                            <option value="2" ${frd.charge===2?'selected':''}>明显充电</option>
+                            <option value="1" ${frd.charge===1?'selected':''}>略微充电</option>
+                            <option value="0" ${frd.charge===0?'selected':''}>中性</option>
+                            <option value="-1" ${frd.charge===-1?'selected':''}>略微消耗</option>
+                            <option value="-2" ${frd.charge===-2?'selected':''}>明显消耗</option>
+                        </select></div>
+                        <div class="form-group"><label>可求助</label><select id="frd_helper">
+                            <option value="yes" ${frd.hasHelper!==false?'selected':''}>有</option>
+                            <option value="no" ${frd.hasHelper===false?'selected':''}>无</option>
+                        </select></div>
+                        <button class="btn-save" onclick="saveFriends()">保存</button>
+                    `;
+                    if (score !== null) detailText = `深度+主动+充电+求助 = ${score}分`;
+                } else if (mainTab === 'study') {
+                    titleText = '自学';
+                    const std = dayData.study || {};
+                    score = calcStudyScore(std);
+                    formHTML = `
+                        <p class="form-section">工作学习</p>
+                        <div class="form-group"><label>投入时长</label><select id="std_workHours">
+                            <option value="0" ${std.workHours===0?'selected':''}>0h</option>
+                            <option value="1" ${std.workHours===1?'selected':''}><1h</option>
+                            <option value="2" ${std.workHours===2?'selected':''}>1~3h</option>
+                            <option value="3" ${std.workHours===3?'selected':''}>3~5h</option>
+                            <option value="4" ${(std.workHours===4||std.workHours===undefined)?'selected':''}>≥5h</option>
+                        </select></div>
+                        <div class="form-group"><label>有产出/应用</label><select id="std_workOutput"><option value="yes" ${std.workOutput!==false?'selected':''}>有</option><option value="no" ${std.workOutput===false?'selected':''}>无</option></select></div>
+                        <div class="form-group"><label>认知提升</label><select id="std_workCognition"><option value="yes" ${std.workCognition!==false?'selected':''}>有</option><option value="no" ${std.workCognition===false?'selected':''}>无</option></select></div>
+                        <p class="form-section">兴趣学习</p>
+                        <div class="form-group"><label>投入时间</label><select id="std_hobbyTime">
+                            <option value="0" ${std.hobbyTime===0?'selected':''}>无</option>
+                            <option value="1" ${std.hobbyTime===1?'selected':''}><30min</option>
+                            <option value="2" ${std.hobbyTime===2?'selected':''}>30min~2h</option>
+                            <option value="3" ${(std.hobbyTime===3||std.hobbyTime===undefined)?'selected':''}>≥2h</option>
+                        </select></div>
+                        <div class="form-group"><label>有心流</label><select id="std_hobbyFlow"><option value="yes" ${std.hobbyFlow!==false?'selected':''}>有</option><option value="no" ${std.hobbyFlow===false?'selected':''}>无</option></select></div>
+                        <div class="form-group"><label>学到新东西</label><select id="std_hobbyNew"><option value="yes" ${std.hobbyNew!==false?'selected':''}>有</option><option value="no" ${std.hobbyNew===false?'selected':''}>无</option></select></div>
+                        <p class="form-section">马理论学习</p>
+                        <div class="form-group"><label>计划推进</label><select id="std_theoryProgress">
+                            <option value="0" ${std.theoryProgress===0?'selected':''}>无进展</option>
+                            <option value="1" ${std.theoryProgress===1?'selected':''}>低于计划</option>
+                            <option value="2" ${(std.theoryProgress===2||std.theoryProgress===undefined)?'selected':''}>按计划</option>
+                            <option value="3" ${std.theoryProgress===3?'selected':''}>超额</option>
+                        </select></div>
+                        <div class="form-group"><label>笔记/总结</label><select id="std_theoryNotes"><option value="yes" ${std.theoryNotes!==false?'selected':''}>有</option><option value="no" ${std.theoryNotes===false?'selected':''}>无</option></select></div>
+                        <div class="form-group"><label>联系现实</label><select id="std_theoryApply"><option value="yes" ${std.theoryApply!==false?'selected':''}>有</option><option value="no" ${std.theoryApply===false?'selected':''}>无</option></select></div>
+                        <button class="btn-save" onclick="saveStudy()">保存</button>
+                    `;
+                    if (score !== null) detailText = `工作${calcStudyWorkScore(std)} + 兴趣${calcStudyHobbyScore(std)} + 理论${calcStudyTheoryScore(std)} => 均分 ${score}`;
+                } else if (mainTab === 'finance') {
+                    titleText = '经济';
+                    const fin = dayData.finance || {};
+                    score = calcFinanceScore(fin);
+                    formHTML = `
+                        <div class="form-group"><label>应急储备</label><select id="fin_reserve">
+                            <option value="0" ${fin.reserve===0?'selected':''}><1个月</option>
+                            <option value="1" ${fin.reserve===1?'selected':''}>1~3个月</option>
+                            <option value="2" ${fin.reserve===2?'selected':''}>3~6个月</option>
+                            <option value="3" ${fin.reserve===3?'selected':''}>6~12个月</option>
+                            <option value="4" ${(fin.reserve===4||fin.reserve===undefined)?'selected':''}>≥12个月</option>
+                        </select></div>
+                        <div class="form-group"><label>收入稳定性</label><select id="fin_stability">
+                            <option value="0" ${fin.incomeStability===0?'selected':''}>极不稳定/断流</option>
+                            <option value="1" ${fin.incomeStability===1?'selected':''}>低于预期30%</option>
+                            <option value="2" ${fin.incomeStability===2?'selected':''}>小幅波动</option>
+                            <option value="3" ${(fin.incomeStability===3||fin.incomeStability===undefined)?'selected':''}>基本持平</option>
+                            <option value="4" ${fin.incomeStability===4?'selected':''}>超预期增长</option>
+                        </select></div>
+                        <div class="form-group"><label>负债压力</label><select id="fin_debt">
+                            <option value="0" ${fin.debtPressure===0?'selected':''}>严重（拆借度日）</option>
+                            <option value="1" ${fin.debtPressure===1?'selected':''}>较重（所剩无几）</option>
+                            <option value="2" ${fin.debtPressure===2?'selected':''}>中等（可承受）</option>
+                            <option value="3" ${(fin.debtPressure===3||fin.debtPressure===undefined)?'selected':''}>轻微/零负债</option>
+                        </select></div>
+                        <div class="form-group"><label>储蓄率</label><select id="fin_savings">
+                            <option value="0" ${fin.savingsRate===0?'selected':''}><0%（入不敷出）</option>
+                            <option value="1" ${fin.savingsRate===1?'selected':''}>0~10%</option>
+                            <option value="2" ${fin.savingsRate===2?'selected':''}>10~20%</option>
+                            <option value="3" ${fin.savingsRate===3?'selected':''}>20~30%</option>
+                            <option value="4" ${(fin.savingsRate===4||fin.savingsRate===undefined)?'selected':''}>≥30%</option>
+                        </select></div>
+                        <div class="form-group"><label>消费掌控</label><select id="fin_control">
+                            <option value="0" ${fin.control===0?'selected':''}>完全失控</option>
+                            <option value="1" ${fin.control===1?'selected':''}>较大超支</option>
+                            <option value="2" ${fin.control===2?'selected':''}>基本可控</option>
+                            <option value="3" ${(fin.control===3||fin.control===undefined)?'selected':''}>良好结余</option>
+                            <option value="4" ${fin.control===4?'selected':''}>完美投资未来</option>
+                        </select></div>
+                        <button class="btn-save" onclick="saveFinance()">保存</button>
+                    `;
+                    if (score !== null) detailText = `储备+稳定+负债+储蓄+掌控 = ${score}分`;
+                }
+
+                titleEl.innerHTML = titleText +
+                    ` <span class="score-badge ${getBadgeClass(score)}">${score !== null ? score+'分' : '—'} · ${getLabel(score)}</span>`;
+                formEl.innerHTML = formHTML;
+                detailEl.textContent = detailText;
+            }
+
+            function calcStudyWorkScore(data) {
+                if (!data) return 0;
+                const timeMap = { 0: 0, 1: 1, 2: 2, 3: 4, 4: 6 };
+                const time = timeMap[data.workHours] || 0;
+                const output = data.workOutput ? 2 : 0;
+                const cognition = data.workCognition ? 2 : 0;
+                return Math.min(10, time + output + cognition);
+            }
+
+            function calcStudyHobbyScore(data) {
+                if (!data) return 0;
+                const timeMap = { 0: 0, 1: 1, 2: 3, 3: 5 };
+                const time = timeMap[data.hobbyTime] || 0;
+                const flow = data.hobbyFlow ? 2 : 0;
+                const newThing = data.hobbyNew ? 2 : 0;
+                return Math.min(10, time + flow + newThing);
+            }
+
+            function calcStudyTheoryScore(data) {
+                if (!data) return 0;
+                const progMap = { 0: 0, 1: 1, 2: 2, 3: 3 };
+                const prog = progMap[data.theoryProgress] || 0;
+                const notes = data.theoryNotes ? 2 : 0;
+                const apply = data.theoryApply ? 2 : 0;
+                return Math.min(10, prog * 2 + notes + apply);
+            }
+
+            function renderRadar() {
+                // 获取周或月评分，取决于主tab？最好统一用周评分，但经济按月更合理。这里简单采用当前日期所在周的平均分。
+                const fontFamily = getComputedStyle(document.body).fontFamily;
+                const weekDates = getWeekDates(currentDate);
+                const monthDates = getMonthDates(currentDate);
+                // 对于经济，我们取月平均；其他取周平均
+                const weekScores = getPeriodAvgScores(weekDates);
+                const monthScores = getPeriodAvgScores(monthDates);
+                const scores = {
+                    health: weekScores.health,
+                    family: weekScores.family,
+                    friends: weekScores.friends,
+                    study: weekScores.study,
+                    finance: monthScores.finance, // 经济按月
+                };
+
+                const labels = ['健康', '家人', '朋友', '自学', '经济'];
+                const values = [scores.health, scores.family, scores.friends, scores.study, scores.finance];
+                const colors = values.map(v => getScoreColor(v));
+
+                const ctx = document.getElementById('radarChart').getContext('2d');
+                if (radarChart) radarChart.destroy();
+                radarChart = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '综合评分',
+                            data: values,
+                            backgroundColor: 'rgba(227,6,19,0.07)',
+                            borderColor: '#111111',
+                            borderWidth: 1.5,
+                            pointBackgroundColor: colors,
+                            pointBorderColor: '#111111',
+                            pointBorderWidth: 1.2,
+                            pointRadius: 4,
+                            pointHoverRadius: 7,
+                            tension: 0,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 10,
+                                min: 0,
+                                ticks: { stepSize: 2, backdropColor: 'transparent', color: '#8f8f8f', font: { size: 9, family: fontFamily } },
+                                pointLabels: { font: { size: 12, weight: 'bold', family: fontFamily }, color: '#111111' },
+                                grid: { color: '#e3e3e3' },
+                                angleLines: { color: '#ececec' },
+                            },
+                        },
+                        plugins: { legend: { display: false } },
+                    },
+                });
+
+                const dotsHTML = labels.map((l, i) => {
+                    const v = values[i];
+                    const c = getScoreColor(v);
+                    const txt = v !== null ? v + '分' : '—';
+                    return `<span class="week-dot"><span class="swatch" style="background:${c};"></span> ${l}: ${txt}</span>`;
+                }).join('');
+                document.getElementById('radarDots').innerHTML = dotsHTML;
+                document.getElementById('radarHint').textContent = '健康/家人/朋友/自学为周均分，经济为月均分';
+            }
+
+            // ============ 保存函数 ============
+            window.saveHealth = function(sub) {
+                const dayData = getDayData(currentDate);
+                const health = dayData.health || {};
+                switch (sub) {
+                    case 'sleep': {
+                        const dur = parseFloat(document.getElementById('inp_sleepDur').value);
+                        const deep = parseInt(document.getElementById('inp_deepDur').value);
+                        const awake = parseInt(document.getElementById('inp_awake').value);
+                        const wake = document.getElementById('inp_wakeTime').value;
+                        if (isNaN(dur) || isNaN(deep) || isNaN(awake)) { alert('请填写完整数据'); return; }
+                        health.sleep = { totalDuration: dur, deepDuration: deep, awakeCount: awake, wakeUpTime: wake ||
+                                '07:00' };
+                        break;
+                    }
+                    case 'diet': {
+                        const veg = parseInt(document.getElementById('inp_veg').value) || 0;
+                        const fruit = parseInt(document.getElementById('inp_fruit').value) || 0;
+                        const proc = parseInt(document.getElementById('inp_proc').value) || 0;
+                        const water = parseInt(document.getElementById('inp_water').value) || 0;
+                        const bf = document.getElementById('inp_breakfast').value === 'yes';
+                        health.diet = { vegetables: veg, fruits: fruit, processed: proc, water: water, breakfast: bf };
+                        break;
+                    }
+                    case 'exercise': {
+                        const run = parseInt(document.getElementById('inp_run').value) || 0;
+                        const walk = parseInt(document.getElementById('inp_walk').value) || 0;
+                        const steps = parseInt(document.getElementById('inp_steps').value) || 0;
+                        health.exercise = { runMinutes: run, walkMinutes: walk, steps: steps };
+                        break;
+                    }
+                    case 'mood': {
+                        const sel = document.getElementById('inp_mood');
+                        const moodType = sel.value;
+                        const moodScore = parseInt(sel.selectedOptions[0].dataset.score);
+                        health.mood = { moodType, moodScore };
+                        break;
+                    }
+                    case 'badHabit': {
+                        const habitName = document.getElementById('inp_habitName').value.trim() || '熬夜刷手机';
+                        const didIt = document.getElementById('inp_didIt').value === 'yes';
+                        health.badHabit = { didIt, habitName };
+                        break;
+                    }
+                }
+                dayData.health = health;
+                setDayData(currentDate, 'health', health);
+                renderAll();
+                showToast('已保存');
+            };
+
+            window.saveFamily = function() {
+                const data = {
+                    interactions: parseInt(document.getElementById('fam_interactions').value),
+                    feeling: parseInt(document.getElementById('fam_feeling').value),
+                    conflict: document.getElementById('fam_conflict').value === 'yes',
+                    pressure: document.getElementById('fam_pressure').value === 'yes',
+                    support: document.getElementById('fam_support').value,
+                };
+                setDayData(currentDate, 'family', data);
+                renderAll();
+                showToast('已保存');
+            };
+
+            window.saveFriends = function() {
+                const data = {
+                    deepChats: parseInt(document.getElementById('frd_deep').value),
+                    activeContacts: parseInt(document.getElementById('frd_active').value),
+                    charge: parseInt(document.getElementById('frd_charge').value),
+                    hasHelper: document.getElementById('frd_helper').value === 'yes',
+                };
+                setDayData(currentDate, 'friends', data);
+                renderAll();
+                showToast('已保存');
+            };
+
+            window.saveStudy = function() {
+                const data = {
+                    workHours: parseInt(document.getElementById('std_workHours').value),
+                    workOutput: document.getElementById('std_workOutput').value === 'yes',
+                    workCognition: document.getElementById('std_workCognition').value === 'yes',
+                    hobbyTime: parseInt(document.getElementById('std_hobbyTime').value),
+                    hobbyFlow: document.getElementById('std_hobbyFlow').value === 'yes',
+                    hobbyNew: document.getElementById('std_hobbyNew').value === 'yes',
+                    theoryProgress: parseInt(document.getElementById('std_theoryProgress').value),
+                    theoryNotes: document.getElementById('std_theoryNotes').value === 'yes',
+                    theoryApply: document.getElementById('std_theoryApply').value === 'yes',
+                };
+                setDayData(currentDate, 'study', data);
+                renderAll();
+                showToast('已保存');
+            };
+
+            window.saveFinance = function() {
+                const data = {
+                    reserve: parseInt(document.getElementById('fin_reserve').value),
+                    incomeStability: parseInt(document.getElementById('fin_stability').value),
+                    debtPressure: parseInt(document.getElementById('fin_debt').value),
+                    savingsRate: parseInt(document.getElementById('fin_savings').value),
+                    control: parseInt(document.getElementById('fin_control').value),
+                };
+                setDayData(currentDate, 'finance', data);
+                renderAll();
+                showToast('已保存');
+            };
+
+            // ============ 导航事件 ============
+            document.getElementById('mainTabs').addEventListener('click', function(e) {
+                const btn = e.target.closest('.main-tab');
+                if (!btn) return;
+                mainTab = btn.dataset.tab;
+                if (mainTab === 'health') healthSubTab = 'sleep';
+                renderAll();
+            });
+
+            document.getElementById('healthSubTabs').addEventListener('click', function(e) {
+                const btn = e.target.closest('.sub-tab');
+                if (!btn) return;
+                healthSubTab = btn.dataset.sub;
+                renderAll();
+            });
+
+            window.changeDate = function(delta) {
+                const d = new Date(currentDate + 'T00:00:00');
+                d.setDate(d.getDate() + delta);
+                currentDate = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate())
+                    .padStart(2, '0');
+                renderAll();
+            };
+
+            window.goToday = function() {
+                currentDate = todayStr();
+                renderAll();
+            };
+
+            document.addEventListener('keydown', function(e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                    e.preventDefault();
+                    if (mainTab === 'health') window.saveHealth(healthSubTab);
+                    else if (mainTab === 'family') window.saveFamily();
+                    else if (mainTab === 'friends') window.saveFriends();
+                    else if (mainTab === 'study') window.saveStudy();
+                    else if (mainTab === 'finance') window.saveFinance();
+                }
+            });
+
+            renderAll();
+            console.log('人生五要素评估系统已启动');
+        })();
+    </script>
+</body>
+</html>
